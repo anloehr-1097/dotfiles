@@ -5,6 +5,11 @@
 	email = andreas.loehr97@gmail.com
 [diff]
 	tool = nvimdiff
+	algorithm = histogram
+	colorMoved = zebra
+	context = 5
 # Machine-specific settings (credential helpers etc.); ignored when missing.
 [include]
 	path = ~/.gitconfig.local
+[merge]
+	conflictStyle = zdiff3
