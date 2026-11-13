@@ -1,0 +1,230 @@
+{
+  "summary": "3 important, 3 nit, 0 pre-existing (1 still open from earlier rounds).",
+  "findings": [
+    {
+      "carried": true,
+      "fingerprint": "448c89c128",
+      "file": "nvim/.config/nvim/plugins-local/bazel-gcc.nvim/lua/bazel-gcc/compdb.lua",
+      "line": 104,
+      "severity": "important",
+      "category": "correctness",
+      "title": "Queued compile_commands regeneration is dropped when generate() is called with nil targets",
+      "body": "While a run is in progress, generate() stores `ws.compdb_again = targets`. The BUILD-file save path calls generate(ws) with targets == nil (init.lua:135), so compdb_again becomes nil and the re-run check at compdb.lua:140 is falsy. A nil call also overwrites targets queued earlier by :BazelGcc compdb <targets>.",
+      "failure_scenario": "Save BUILD.bazel twice while aquery runs: the second request is lost, and compile_commands.json reflects the state before the second edit until the next save.",
+      "suggested_fix": "Queue with a boolean plus targets, e.g. ws.compdb_again = { targets = targets }, and check that table.",
+      "same_class_locations": [],
+      "source": "bug-hunter:concurrency-resources",
+      "votes": {
+        "confirmed": 1,
+        "refuted": 1,
+        "uncertain": 0
+      },
+      "id": "F1"
+    },
+    {
+      "file": ".devcontainer/Dockerfile",
+      "line": 45,
+      "end_line": 57,
+      "severity": "important",
+      "category": "error-handling",
+      "title": "curl | sh installers mask download failures, so the image builds without starship or claude",
+      "body": "The starship install (Dockerfile:45) and the Claude install (Dockerfile:57) use `curl -fsSL URL | sh|bash` as plain RUN steps under /bin/sh (dash) with no pipefail. If curl fails (network error, HTTP 4xx/5xx), the downstream shell reads empty stdin and exits 0, so the layer succeeds and the tool is silently missing. post-create.sh:36 only echoes 'not found' for a missing claude. The NodeSource layer (Dockerfile:21) has the same pipe, but there the following apt-get/npm steps fail loudly, so only the masking pattern applies to it.",
+      "failure_scenario": "A transient failure fetching https://claude.ai/install.sh or https://starship.rs/install.sh makes curl exit non-zero; sh receives empty stdin and exits 0, so the image builds. The container then has no claude / no starship prompt, with no build error. Reproduced: `sh -c 'curl -fsSL http://127.0.0.1:9/install.sh | sh -s -- -y'; echo exit=$?` -> exit=0.",
+      "suggested_fix": "Add `SHELL [\"/bin/bash\", \"-o\", \"pipefail\", \"-c\"]` before these steps, or download to a file first and run it; run `command -v claude` / `command -v starship` afterwards.",
+      "same_class_locations": [
+        ".devcontainer/Dockerfile:21"
+      ],
+      "source": "bug-hunter:error-handling",
+      "fingerprint": "0ea61a755a",
+      "votes": {
+        "confirmed": 2,
+        "refuted": 0,
+        "uncertain": 0
+      },
+      "id": "F2"
+    },
+    {
+      "file": "nvim/.config/nvim/plugins-local/bazel-gcc.nvim/lua/bazel-gcc/build.lua",
+      "line": 76,
+      "end_line": 86,
+      "severity": "important",
+      "category": "error-handling",
+      "title": "A build that produced no BEP file wipes the stored Bazel/BUILD diagnostics and reports a misleading result",
+      "body": "bep.read (bep.lua:20-22) returns an empty result when the BEP file is missing, for example when bazel fails before it opens --build_event_json_file (bad flag in build_args, startup failure) or is interrupted before the file exists. finish() does not check res.code or whether any event was read. It unconditionally calls store.set_bazel(ws, update.bazel) (build.lua:84), which replaces ALL stored bazel diagnostics (store.lua:73-80), then store.save() persists the empty set and store.publish clears the buffers. Existing BUILD-file errors disappear even though no analysis ran, and the notification reads FAILED with 0 error(s). The state heals on the next build that reports the analysis errors again.",
+      "failure_scenario": "A BUILD file has an analysis error shown as a diagnostic. A later bazel invocation fails before writing the BEP (for example a bad flag in build_args). finish() runs with empty events, set_bazel({}) clears and persists the BUILD diagnostics, and the user sees 'FAILED ... 0 error(s)'.",
+      "suggested_fix": "In finish(), when the BEP file is missing or empty and res.code ~= 0, skip set_bazel/set_action, keep the old store and only report the failure. Have bep.read return nil, err when io.open fails.",
+      "same_class_locations": [
+        "nvim/.config/nvim/plugins-local/bazel-gcc.nvim/lua/bazel-gcc/bep.lua:20"
+      ],
+      "source": "bug-hunter:error-handling",
+      "fingerprint": "6fb2564808",
+      "votes": {
+        "confirmed": 2,
+        "refuted": 0,
+        "uncertain": 0
+      },
+      "id": "F3"
+    },
+    {
+      "file": "nvim/.config/nvim/plugins-local/bazel-gcc.nvim/lua/bazel-gcc/build.lua",
+      "line": 39,
+      "severity": "nit",
+      "category": "correctness",
+      "title": "Owner query interpolates the file label unquoted into a bazel query expression",
+      "body": "The expression is built with ('kind(rule, same_pkg_direct_rdeps(%s))'):format(label), where the label is '//pkg:name' with the raw file name (workspace.lua). Bazel query treats space, ',', '(' and ')' as syntax and '+' as the union operator, so a source file whose name contains one of them produces a query error. The failure is surfaced as a WARN ('owners query failed') and the fallback is used: //pkg:all by default, or nothing when fallback = none. compdb.lua:126 joins targets with ' + ' unquoted as well, but its inputs are configured or pinned labels.",
+      "failure_scenario": "Saving lib/my file.cc or lib/a+b.cc runs an unparsable query (reproduced with bazel 9: \"syntax error at 'file.cc ) )'\" and \"couldn't determine target from filename 'b.cc'\"). Every save warns and builds //pkg:all; with fallback = none the file never builds on save.",
+      "suggested_fix": "Wrap the label in double quotes with embedded quotes escaped (same_pkg_direct_rdeps(\"%s\")), and quote each target in compdb.lua as well.",
+      "same_class_locations": [
+        "nvim/.config/nvim/plugins-local/bazel-gcc.nvim/lua/bazel-gcc/compdb.lua:126"
+      ],
+      "source": "bug-hunter:edge-cases",
+      "fingerprint": "86805816d9",
+      "votes": {
+        "confirmed": 2,
+        "refuted": 0,
+        "uncertain": 0
+      },
+      "id": "F4"
+    },
+    {
+      "file": "nvim/.config/nvim/plugins-local/bazel-gcc.nvim/lua/bazel-gcc/build.lua",
+      "line": 58,
+      "severity": "nit",
+      "category": "correctness",
+      "title": "In-flight owners query can repopulate ws.owners after a BUILD-file save cleared it",
+      "body": "init.lua:134 resets ws.owners = {} when a BUILD file is saved. An async bazel query started earlier (build.lua:41) writes ws.owners[file] = targets (build.lua:58) when it returns, with no check that the cache was invalidated in the meantime. The query ran against the pre-edit BUILD file and its result is served from cache (build.lua:22-23) until the next BUILD save.",
+      "failure_scenario": "Save foo.cc, which starts the owners query. Before it returns, edit BUILD to move foo.cc to another target and save. The stale query completes and caches the old target list; later saves of foo.cc build the wrong target until the next BUILD save.",
+      "suggested_fix": "Add a generation counter to ws that is bumped on invalidation, and only cache a result if the generation is unchanged.",
+      "same_class_locations": [],
+      "source": "bug-hunter:concurrency-resources",
+      "fingerprint": "da390b920d",
+      "votes": {
+        "confirmed": 2,
+        "refuted": 0,
+        "uncertain": 0
+      },
+      "id": "F5"
+    },
+    {
+      "file": "nvim/.config/nvim/plugins-local/bazel-gcc.nvim/lua/bazel-gcc/store.lua",
+      "line": 44,
+      "end_line": 50,
+      "severity": "nit",
+      "category": "error-handling",
+      "title": "store.save writes the state file non-atomically and unchecked; stale action entries are never pruned",
+      "body": "save() (store.lua:45-49) opens the per-workspace state file with 'w', which truncates it, then writes and closes without checking results; there is no temp-file-and-rename, unlike compdb.lua:150-158 in the same plugin. A crash or full disk mid-write, or a second Neovim instance loading while the file is truncated, leaves/reads truncated JSON; ensure() (store.lua:34) swallows the decode error with pcall and starts empty, so the cached-action warnings the header comment promises to keep across restarts are silently lost. Two instances on one workspace are last-writer-wins on the whole file. Separately, set_action only replaces keys present in the current build, and nothing prunes actions whose targets were deleted or renamed; those entries keep feeding quickfix and the counts until :BazelGcc clear.",
+      "failure_scenario": "Neovim is killed or the disk fills during save. The next session loads a truncated file, the decode fails, and every cached-action warning is dropped without notice until those actions re-run. After a target is deleted or renamed, its old errors stay in quickfix and the counts.",
+      "suggested_fix": "Write to a temp file and fs_rename it over the state file, as compdb.lua does; check write/close results and notify on failure. Prune actions whose primary output or source file no longer exists.",
+      "same_class_locations": [],
+      "source": "bug-hunter:error-handling+concurrency-resources",
+      "fingerprint": "bf6040c5ac",
+      "votes": {
+        "confirmed": 2,
+        "refuted": 0,
+        "uncertain": 0
+      },
+      "id": "F6"
+    }
+  ],
+  "resolved": [
+    {
+      "fingerprint": "0bf19f5017",
+      "file": "emacs/.config/emacs/init.el",
+      "line": 543,
+      "title": "consult-find-args is set to an fd command, but consult-find appends find-style predicates",
+      "severity": "important"
+    },
+    {
+      "fingerprint": "1c8a537b0a",
+      "file": "emacs/.config/emacs/init.el",
+      "line": 1152,
+      "title": "consult-projectile-mode does not exist; :config calls an undefined function",
+      "severity": "important"
+    },
+    {
+      "fingerprint": "3df637e226",
+      "file": "nvim/.config/nvim/lua/andy/plugins/claudecode.lua",
+      "line": 5,
+      "title": "claudecode terminal_cmd hardcodes the macOS Homebrew path /opt/homebrew/bin/claude",
+      "severity": "important"
+    },
+    {
+      "fingerprint": "cd696407a4",
+      "file": "nvim/.config/nvim/plugins-local/bazel-gcc.nvim/lua/bazel-gcc/build.lua",
+      "line": 117,
+      "title": "Busy flag ws.running is set only inside the async workspace.info callback, so concurrent builds can start",
+      "severity": "important"
+    },
+    {
+      "fingerprint": "4fcc41e20c",
+      "file": "nvim/.config/nvim/plugins-local/bazel-gcc.nvim/lua/bazel-gcc/workspace.lua",
+      "line": 74,
+      "title": "bazel info: a synchronous vim.system spawn failure leaves ws.info_waiters set forever",
+      "severity": "important"
+    },
+    {
+      "fingerprint": "3b6bb73a07",
+      "file": "git/.gitconfig",
+      "line": 9,
+      "title": "Stowed global gitconfig hardcodes the devpod credential helper and a fixed port",
+      "severity": "nit"
+    },
+    {
+      "fingerprint": "5d6b1afc7f",
+      "file": "nvim/.config/nvim/plugins-local/bazel-gcc.nvim/lua/bazel-gcc/build.lua",
+      "line": 41,
+      "title": "Failed bazel owners query is silently cached as the fallback result",
+      "severity": "nit"
+    },
+    {
+      "fingerprint": "16136cd7b0",
+      "file": "nvim/.config/nvim/plugins-local/bazel-gcc.nvim/lua/bazel-gcc/compdb.lua",
+      "line": 130,
+      "title": "compile_commands.json write: assert(io.open) and unchecked write/rename results",
+      "severity": "nit"
+    },
+    {
+      "fingerprint": "780b478313",
+      "file": "nvim/.config/nvim/plugins-local/bazel-gcc.nvim/lua/bazel-gcc/store.lua",
+      "line": 181,
+      "title": "qf_items sort comparator is not a strict weak ordering, so warnings and notes interleave",
+      "severity": "nit"
+    }
+  ],
+  "base": "84ec783fef5a587b607fab29539505ae76ab744c",
+  "head": "59e947fe776318a7700fc25f8a0863d33223f756",
+  "depth": "standard",
+  "round": 2,
+  "risk": {
+    "tier": "medium",
+    "recommended_depth": "standard",
+    "min_human_approvals": 1,
+    "needs_human": true,
+    "override_reasons": [
+      "Adds a devcontainer (untracked) with passwordless sudo, curl|bash installers (nodesource, starship, claude.ai) and a bind mount of the host dotfiles: security-relevant sandbox/config",
+      "Changes git credential configuration by including ~/.gitconfig.local",
+      "Large change (~3150 diff lines), mostly a new bazel-gcc.nvim plugin; it has parser and e2e tests"
+    ],
+    "reasons": [
+      "Personal dotfiles repo with no REVIEW.md policy, so default tiering applies. Changes are developer-environment config and are easy to revert.",
+      "New local nvim plugin bazel-gcc.nvim adds tests/parser_test.lua and tests/e2e.lua/e2e.sh. Additive, and it only loads in this user's nvim.",
+      "git/.gitconfig adds an optional [include] of ~/.gitconfig.local.",
+      "Dockerfile: the neovim download is checksum-verified, but the starship and claude installers and nodesource setup are piped to a shell without pinning."
+    ],
+    "sensitive_paths_touched": [
+      ".devcontainer/Dockerfile",
+      ".devcontainer/devcontainer.json",
+      ".devcontainer/post-create.sh",
+      "git/.gitconfig"
+    ],
+    "blast_radius": {
+      "files_changed": 29,
+      "dependents_estimate": 0
+    },
+    "reversible": true,
+    "suggested_reviewers_hint": "repo owner; no CODEOWNERS"
+  },
+  "dropped": {
+    "not-confirmed": 7
+  }
+}

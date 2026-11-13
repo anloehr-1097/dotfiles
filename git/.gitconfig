@@ -5,3 +5,6 @@
 	email = andreas.loehr97@gmail.com
 [diff]
 	tool = nvimdiff
+# Machine-specific settings (credential helpers etc.); ignored when missing.
+[include]
+	path = ~/.gitconfig.local
