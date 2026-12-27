@@ -209,8 +209,14 @@ function M.generate(ws, targets, cb)
 				ws.compdb_running = false
 				local ok, data = pcall(vim.json.decode, res.stdout or "", { luanil = { object = true, array = true } })
 				if not ok or type(data) ~= "table" then
-					local msg = vim.trim(res.stderr or ""):gsub("\n.*", "")
-					return done(false, "aquery failed: " .. msg)
+					local msg = "aquery failed: " .. vim.trim(res.stderr or ""):gsub("\n.*", "")
+					local dirs = workspace.ignore_suggestions(ws)
+					if #dirs > 0 then
+						msg = msg .. ("\n`//...` enters directories that are not part of this repo. "
+							.. "Add them to %s/.bazelignore (or set compdb.targets):\n  %s")
+							:format(ws.root, table.concat(dirs, "\n  "))
+					end
+					return done(false, msg)
 				end
 				ensure_links(ws)
 				local entries = M.entries(ws, data)

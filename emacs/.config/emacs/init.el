@@ -198,7 +198,7 @@
   ;;:states '(normal visual emacs)
   ;;:keymaps 'override
   "f" '(:ignore t :which-key "find")
-  "ff" 'my/fzf-find-file-preview
+  "ff" 'ido-find-file
   "fs" 'consult-ripgrep
   "fb" 'consult-line
   "e" '(:ignore t :which-key "emacs-specific")
@@ -231,7 +231,7 @@
   ; buffer select, buffer list, find file, delete window
   (evil-define-key 'normal 'global (kbd "<leader>b") 'consult-buffer)
   (evil-define-key 'normal 'global (kbd "<leader>B") 'list-buffers)
-  (evil-define-key 'normal 'global (kbd "<leader>ff") 'my/fzf-find-file-preview)
+  (evil-define-key 'normal 'global (kbd "<leader>ff") 'ido-find-file)
   (evil-define-key 'normal 'global (kbd "<leader>fs") 'consult-ripgrep)
   ; (evil-define-key 'normal 'global (kbd "<leader>0") 'delete-window) ;
   ; definition jumping (gd already goes to definition)

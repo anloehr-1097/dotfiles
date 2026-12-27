@@ -28,12 +28,36 @@ local function relpath(root, path)
 end
 M.relpath = relpath
 
+--- True when path lies inside a Bazel output base (<output_base>/external/<repo>/...,
+--- execroot, bazel-out). An output base holds both "execroot" and "external".
+local output_base_cache = {} -- directory -> boolean (M.get runs on every clangd publish)
+local function in_output_base(path)
+	local start = vim.fs.dirname(path)
+	if output_base_cache[start] == nil then
+		local found = false
+		for dir in vim.fs.parents(path) do
+			if exists(dir .. "/execroot") and exists(dir .. "/external") then
+				found = true
+				break
+			end
+		end
+		output_base_cache[start] = found
+	end
+	return output_base_cache[start]
+end
+
 --- Workspace for an absolute file path (or nil when the file is not in a Bazel workspace).
 function M.get(path)
 	if not path or path == "" then
 		return nil
 	end
 	path = M.realpath(path)
+	-- Headers of external repos open here (clangd resolves the `external` symlink). Any
+	-- marker found from such a path is not the user's workspace. Running `bazel ... //...`
+	-- from there would crawl Bazel's output tree.
+	if in_output_base(path) then
+		return nil
+	end
 	-- Nested list = equal priority: the nearest directory containing any marker wins.
 	local root = vim.fs.root(path, { M.markers })
 	if not root then
@@ -128,6 +152,69 @@ function M.label(ws, file)
 	if pkg then
 		return ("//%s:%s"):format(pkg, name), pkg
 	end
+end
+
+--- Directories under the workspace that `//...` should not enter, but that are not in
+--- .bazelignore yet: Bazel's output tree when it lives inside the workspace, and nested
+--- Bazel modules / workspaces (e.g. git submodules with their own MODULE.bazel). Bazel loads
+--- both as packages of the main repo, and their labels then fail to resolve.
+--- Returns workspace-relative paths, sorted.
+function M.ignore_suggestions(ws)
+	local ignored = {}
+	local f = io.open(ws.root .. "/.bazelignore")
+	if f then
+		for line in f:lines() do
+			line = vim.trim(line):gsub("/+$", "")
+			if line ~= "" and not line:match("^#") then
+				ignored[line] = true
+			end
+		end
+		f:close()
+	end
+	local function is_ignored(rel)
+		for dir in pairs(ignored) do
+			if rel == dir or vim.startswith(rel, dir .. "/") then
+				return true
+			end
+		end
+		return false
+	end
+
+	local found = {}
+	-- Output user root (<user_root>/<hash> is the output base, <user_root>/install sits next to it).
+	local ob = ws.info and ws.info.output_base
+	local user_root = ob and relpath(ws.root, M.realpath(vim.fs.dirname(ob)))
+	if user_root and user_root ~= "" and not is_ignored(user_root) then
+		table.insert(found, user_root)
+	end
+
+	local markers = {}
+	for _, m in ipairs(M.markers) do
+		markers[m] = true
+	end
+	local function walk(dir, rel, depth)
+		for name, type in vim.fs.dir(dir) do
+			local sub = rel == "" and name or rel .. "/" .. name
+			if type == "directory" and depth < 8 and not name:match("^%.") and not name:match("^bazel%-")
+				and name ~= "node_modules" and sub ~= user_root and not is_ignored(sub) then
+				local nested = false
+				for m in pairs(markers) do
+					if exists(dir .. "/" .. name .. "/" .. m) then
+						nested = true
+						break
+					end
+				end
+				if nested then
+					table.insert(found, sub) -- whole nested module; do not descend
+				else
+					walk(dir .. "/" .. name, sub, depth + 1)
+				end
+			end
+		end
+	end
+	walk(ws.root, "", 1)
+	table.sort(found)
+	return found
 end
 
 function M.is_build_file(path)

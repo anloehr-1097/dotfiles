@@ -66,6 +66,12 @@ opts = {
 
 ## Limitations
 
+* `compdb` queries `//...` (`compdb.targets`). Bazel loads everything under the workspace root
+  as packages of the main repo. That includes an output base inside the workspace
+  (`--output_user_root=tmp/bazel`) and nested modules such as git submodules with their own
+  `MODULE.bazel`, and their labels then fail (e.g. `'java' is not a package` from rules_java).
+  List those directories in `.bazelignore`. When the aquery fails, the plugin prints the
+  directories to add.
 * Warnings from files that were last compiled *outside* Neovim (and are cached) only appear
   after the file is next recompiled.
 * Diagnostic positions refresh on the next build, not while you type.
