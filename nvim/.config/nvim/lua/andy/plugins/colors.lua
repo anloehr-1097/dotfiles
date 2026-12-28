@@ -208,10 +208,22 @@ return {
 					local hl = vim.api.nvim_set_hl
 					name = name or vim.g.colors_name or ""
 					if name == "gruber-darker" then
-						hl(0, "DiffAdd", { bg = bg_highlight, fg = fg })
-						hl(0, "DiffChange", { bg = bg_search, fg = fg })
-						hl(0, "DiffDelete", { bg = "#3b2a2a", fg = fg })
-						hl(0, "DiffText", { bg = bg_visual, fg = fg, bold = true })
+						-- Palette for the very dark gruber-darker bg (#000233).
+						--
+						-- Inline diff (unified style) uses these groups as follows:
+						--   DiffDelete  → virt_lines echoing the old content above a changed line
+						--   DiffChange  → line backdrop on the changed (new) line
+						--   DiffText    → char-level overlay on the specific new chars
+						--                 (DiffviewDiffTextInline derives its bg from here;
+						--                  fg is stripped so treesitter colours compose through)
+						--   DiffAdd     → pure-addition line highlight
+						--
+						-- The key contrast pair is DiffChange vs DiffText: they must be
+						-- visually distinct or the char-level overlay disappears.
+						hl(0, "DiffAdd",    { bg = "#1a3a22", fg = "#a0d4a8" })          -- added lines    – dark forest green
+						hl(0, "DiffDelete", { bg = "#6b1f2a", fg = "#ffb3b8" })          -- deleted / old echo – saturated crimson, clearly distinct from the grey CursorLine
+						hl(0, "DiffChange", { bg = "#1a2638", fg = fg })                 -- changed line   – dark slate-blue (not grey, so it reads as "changed")
+						hl(0, "DiffText",   { bg = "#1f4a28", fg = "#88ee98", bold = true }) -- changed chars  – vivid green against the slate backdrop
 						hl(0, "DiffTextAdd", { link = "DiffText" })
 					elseif name:match("catppuccin") or name == "catppuccin" then
 						hl(0, "DiffAdd", { bg = "#26332a", fg = "#A6E3A1" })

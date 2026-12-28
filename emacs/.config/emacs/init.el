@@ -96,12 +96,17 @@
 
 (setq inhibit-startup-message t)
 
-(scroll-bar-mode -1)        ; Disable visible scrollbar
-(tool-bar-mode -1)          ; Disable the toolbar
-(tooltip-mode 1)           ; Disable tooltips
-(set-fringe-mode 10)        ; Give some breathing room
 
-(menu-bar-mode -1)            ; Disable the menu bar
+(when (display-graphic-p)
+
+    (when (fboundp 'scroll-bar-mode) (scroll-bar-mode -1))        ; Disable visible scrollbar
+    (when (fboundp 'tool-bar-mode)(tool-bar-mode -1))          ; Disable the toolbar
+    (when (fboundp 'menu-bar-mode)(menu-bar-mode -1))          ; Disable the toolbar
+    (when (fboundp 'tooltip-mode)(tooltip-mode -1))          ; Disable the toolbar
+    (when (fboundp 'set-fringe-mode)(set-fringe-mode 10))          ; Disable the toolbar
+  )
+
+
 
 ;; Set up the visible bell
 (setq visible-bell t)
