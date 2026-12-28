@@ -124,9 +124,9 @@ You can also use =M-x auto-package-update-now= to update right now!
   (setq ring-bell-function 'ignore)
   
   ;; Set fonts consistently - only once, no redundant calls
-  (set-face-attribute 'default nil :font "Iosevka Nerd Font" :height efs/default-font-size)
-  (set-face-attribute 'fixed-pitch nil :font "Iosevka Nerd Font" :height efs/default-font-size)
-  (set-face-attribute 'variable-pitch nil :font "Cantarell" :height efs/default-variable-font-size :weight 'regular)
+  (set-face-attribute 'default nil :font "Iosevka NFM-16" :height efs/default-font-size)
+  (set-face-attribute 'fixed-pitch nil :font "Iosevka NFM-16" :height efs/default-font-size)
+  (set-face-attribute 'variable-pitch nil :font "Iosevka NFM-14" :height efs/default-variable-font-size :weight 'regular)
 #+end_src
 
 
@@ -304,7 +304,7 @@ This configuration uses [[https://evil.readthedocs.io/en/latest/index.html][evil
     ;;:states '(normal visual emacs)
     ;;:keymaps 'override
     "f" '(:ignore t :which-key "find")
-    "ff" 'my/fzf-find-file-preview
+    "ff" 'ido-find-file
     "fs" 'consult-ripgrep
     "fb" 'consult-line
     "e" '(:ignore t :which-key "emacs-specific")
@@ -337,7 +337,7 @@ This configuration uses [[https://evil.readthedocs.io/en/latest/index.html][evil
     ; buffer select, buffer list, find file, delete window
     (evil-define-key 'normal 'global (kbd "<leader>b") 'consult-buffer)
     (evil-define-key 'normal 'global (kbd "<leader>B") 'list-buffers)
-    (evil-define-key 'normal 'global (kbd "<leader>ff") 'my/fzf-find-file-preview)
+    (evil-define-key 'normal 'global (kbd "<leader>ff") 'ido-find-file)
     (evil-define-key 'normal 'global (kbd "<leader>fs") 'consult-ripgrep)
     ; (evil-define-key 'normal 'global (kbd "<leader>0") 'delete-window) ;
     ; definition jumping (gd already goes to definition)
@@ -564,7 +564,6 @@ The goal here is to mimic the workflow of vims 'vimgrep' & 'cdo' operations. Use
 Display relative line numbers instead of absolute line numbers.
 Only activate this in specific types of buffers.
 #+begin_src emacs-lisp
-<<<<<<< HEAD
   (setq display-line-numbers-type 'relative)
   (add-hook 'prog-mode-hook #'display-line-numbers-mode)
   (add-hook 'org-mode-hook #'display-line-numbers-mode)
@@ -583,65 +582,6 @@ Only activate this in specific types of buffers.
     ;;               (setq use-system-tooltips nil)
     ;;               (setq pdf-annot-activate-created-annotations 'minibuffer)
     ;;               ))))
-=======
-    ;; Use relative line numbers (shows distance from current line)
-    (setq display-line-numbers-type 'relative)
-    
-    ;; Prevent Emacs from widening gutter for large line numbers
-    (setq display-line-numbers-widen nil)
-    
-    ;; Left-align line numbers and use subtle theme-matching colors
-    ;; Use tabular-nums variant if available for consistent digit width
-    (set-face-attribute 'line-number nil
-                        :inherit 'default          ; Inherit from theme
-                        :foreground 'unspecified   ; Let theme decide
-                        :background 'unspecified
-                        :box nil
-                        :weight 'normal)
-    
-    ;; Current line number slightly more visible but still subtle
-    (set-face-attribute 'line-number-current-line nil
-                        :inherit 'default
-                        :foreground 'unspecified
-                        :background 'unspecified
-                        :weight 'bold)
-    
-    ;; Reapply face settings after Org mode initializes (Org can override faces)
-    (add-hook 'org-mode-hook
-              (lambda ()
-                (set-face-attribute 'line-number nil
-                                    :inherit 'default
-                                    :foreground 'unspecified
-                                    :background 'unspecified
-                                    :box nil
-                                    :weight 'normal)
-                (set-face-attribute 'line-number-current-line nil
-                                    :inherit 'default
-                                    :foreground 'unspecified
-                                    :background 'unspecified
-                                    :weight 'bold)))
-    
-    ;; Enable line numbers in programming and org modes
-    (add-hook 'prog-mode-hook #'display-line-numbers-mode)
-    (add-hook 'org-mode-hook #'display-line-numbers-mode)
-    (add-hook 'text-mode-hook #'display-line-numbers-mode)
-
-    ;; Disable line numbers in documentation view
-    (add-hook 'doc-view-mode
-              (lambda ()
-                (display-line-numbers-mode -1)))
-
-    ;; Disable line numbers in PDF view
-; ;     (with-eval-after-load 'pdf-tools
- ;      (add-hook 'pdf-view-mode-hook
-   ;;               (lambda ()
-     ;;               (progn
-       ;;               (display-line-numbers-mode -1)
-           ;;           (tooltip-mode -1)
-         ;;             (setq use-system-tooltips nil)
-             ;;         (setq pdf-annot-activate-created-annotations 'minibuffer)
-               ;;       ))))
->>>>>>> ed49c3ba00b3aa16017c5e095304f15dc0c2dac0
 #+end_src
 
 ** Which Key
@@ -901,20 +841,6 @@ The =efs/org-font-setup= function configures various text faces to tweak the siz
                       (org-level-8 . 1.1)))
         (set-face-attribute (car face) nil :font "Iosevka NFM-16" :weight 'regular :height (cdr face)))
 
-<<<<<<< HEAD
-      ;; Ensure that anything that should be fixed-pitch in Org files appears that way
-      (set-face-attribute 'org-block nil    :foreground nil :inherit 'fixed-pitch :height 1.0)
-      (set-face-attribute 'org-table nil    :inherit 'fixed-pitch :height 2.0)
-      (set-face-attribute 'org-formula nil  :inherit 'fixed-pitch :height 2.0)
-      (set-face-attribute 'org-code nil     :inherit '(shadow fixed-pitch) :height 1.0)
-      (set-face-attribute 'org-table nil    :inherit '(shadow fixed-pitch))
-      (set-face-attribute 'org-verbatim nil :inherit '(shadow fixed-pitch) :height 1.0)
-      (set-face-attribute 'org-special-keyword nil :inherit '(font-lock-comment-face fixed-pitch) :height 1.0)
-      (set-face-attribute 'org-meta-line nil :inherit '(font-lock-comment-face fixed-pitch) :height 1.0)
-      (set-face-attribute 'org-checkbox nil  :inherit 'fixed-pitch :height 1.0)
-      (set-face-attribute 'line-number nil :inherit 'fixed-pitch :height 1.0)
-      (set-face-attribute 'line-number-current-line nil :inherit 'fixed-pitch :height 1.0))
-=======
       ;; Ensure that anything that should be fixed-pitch in Org files appears that way.
       ;; NOTE: Do NOT add :height multipliers here — they multiply the face size,
       ;; so :height 2.0 renders code blocks/keywords at double size.
@@ -926,7 +852,6 @@ The =efs/org-font-setup= function configures various text faces to tweak the siz
       (set-face-attribute 'org-special-keyword nil :inherit '(font-lock-comment-face fixed-pitch))
       (set-face-attribute 'org-meta-line nil  :inherit '(font-lock-comment-face fixed-pitch))
       (set-face-attribute 'org-checkbox nil   :inherit 'fixed-pitch))
->>>>>>> ed49c3ba00b3aa16017c5e095304f15dc0c2dac0
   ;; set org directory
   (setq org-directory "~/org/")
 #+end_src
@@ -1908,15 +1833,6 @@ A simple IPython client for emacs porting jupyter notebooks / their functionalit
   (with-eval-after-load 'org
     (add-to-list 'org-file-apps '("\\.pdf\\'" . "sioyek %s")))
 
-<<<<<<< HEAD
-  (use-package org-latex-impatient
-    :ensure t
-    :hook (org-mode . org-latex-impatient-mode)
-    :init
-    (setq org-latex-impatient-tex2svg-bin
-  	;;location of tex2svg executable
-  	(concat conda-path "bin/tex2svg")))
-=======
   ;; DISABLED: org-latex-impatient-mode was causing massive redisplay overhead
   ;; (32% CPU in profiler). Enable manually with M-x org-latex-impatient-mode
   ;; only in buffers where you need live LaTeX fragment preview.
@@ -1928,7 +1844,6 @@ A simple IPython client for emacs porting jupyter notebooks / their functionalit
   ;;   (setq org-latex-impatient-tex2svg-bin
   ;;   	;;location of tex2svg executable
   ;;   	(concat conda-path "bin/tex2svg")))
->>>>>>> ed49c3ba00b3aa16017c5e095304f15dc0c2dac0
 
 
   (setq org-latex-pdf-process
@@ -2000,8 +1915,8 @@ The =eterm-256color= package enhances the output of =term-mode= to enable handli
 
 #+begin_src emacs-lisp
 
-  (use-package eterm-256color
-    :hook (term-mode . eterm-256color-mode))
+  ;; (use-package eterm-256color
+  ;;   :hook (term-mode . eterm-256color-mode))
 
 #+end_src
 
@@ -2055,47 +1970,40 @@ For more thoughts on Eshell, check out these articles by Pierre Neidhardt:
 
 #+begin_src emacs-lisp
 
-    (defun efs/configure-eshell ()
-      ;; Save command history when commands are entered
-      (add-hook 'eshell-pre-command-hook 'eshell-save-some-history)
+  ;;   (defun efs/configure-eshell ()
+  ;;     ;; Save command history when commands are entered
+  ;;     (add-hook 'eshell-pre-command-hook 'eshell-save-some-history)
 
-      ;; Truncate buffer for performance
-      (add-to-list 'eshell-output-filter-functions 'eshell-truncate-buffer)
+  ;;     ;; Truncate buffer for performance
+  ;;     (add-to-list 'eshell-output-filter-functions 'eshell-truncate-buffer)
 
-<<<<<<< HEAD
-      ;; Bind some useful keys for evil-mode
-      (evil-define-key '(normal insert visual) eshell-mode-map (kbd "C-r") 'counsel-esh-history)
-      (evil-define-key '(normal insert visual) eshell-mode-map (kbd "<home>") 'eshell-bol)
-      (evil-normalize-keymaps)
-=======
-    ;; Bind some useful keys for evil-mode
-    (evil-define-key '(normal insert visual) eshell-mode-map (kbd "C-r") 'consult-history)
-    (evil-define-key '(normal insert visual) eshell-mode-map (kbd "<home>") 'eshell-bol)
-    (evil-normalize-keymaps)
->>>>>>> ed49c3ba00b3aa16017c5e095304f15dc0c2dac0
+  ;;   ;; Bind some useful keys for evil-mode
+  ;;   (evil-define-key '(normal insert visual) eshell-mode-map (kbd "C-r") 'consult-history)
+  ;;   (evil-define-key '(normal insert visual) eshell-mode-map (kbd "<home>") 'eshell-bol)
+  ;;   (evil-normalize-keymaps)
 
-      (setq eshell-history-size         10000
-            eshell-buffer-maximum-lines 10000
-            eshell-hist-ignoredups t
-            eshell-scroll-to-bottom-on-input t))
+  ;;     (setq eshell-history-size         10000
+  ;;           eshell-buffer-maximum-lines 10000
+  ;;           eshell-hist-ignoredups t
+  ;;           eshell-scroll-to-bottom-on-input t))
 
-  (use-package eshell-git-prompt
-    :ensure t
-    :after eshell
-    :demand t)
+  ;; (use-package eshell-git-prompt
+  ;;   :ensure t
+  ;;   :after eshell
+  ;;   :demand t)
 
 
-  (use-package eshell
-    :hook (eshell-first-time-mode . efs/configure-eshell)
-    :config
+  ;; (use-package eshell
+  ;;   :hook (eshell-first-time-mode . efs/configure-eshell)
+  ;;   :config
 
-    (with-eval-after-load 'esh-opt
-      (setq eshell-destroy-buffer-when-process-dies t)
-      (setq eshell-visual-commands '("htop" "zsh" "vim"))))
+  ;;   (with-eval-after-load 'esh-opt
+  ;;     (setq eshell-destroy-buffer-when-process-dies t)
+  ;;     (setq eshell-visual-commands '("htop" "zsh" "vim"))))
 
-      (with-eval-after-load 'esh-opt
-        (setq eshell-destroy-buffer-when-process-dies t)
-        (setq eshell-visual-commands '("htop" "zsh" "vim")))
+  ;;     (with-eval-after-load 'esh-opt
+  ;;       (setq eshell-destroy-buffer-when-process-dies t)
+  ;;       (setq eshell-visual-commands '("htop" "zsh" "vim")))
 
 
 
@@ -2536,15 +2444,6 @@ Several features were causing 2-3 second delays when opening new buffers. These 
 
 #+begin_src emacs-lisp
 
-<<<<<<< HEAD
-  (defun my-daemon-frame-setup (frame)
-    ;; Custom setup function run on emacsclient frames
-    (message "New emc frame created.")
-    (select-frame (selected-frame))
-    (set-background-color "black")
-    (set-frame-font "Iosevka NFM-16")
-    )
-=======
   ;; Daemon frame setup disabled - fonts configured once in Startup Performance section
   ;; Redundant font setting causes expensive recalculation on every frame/buffer switch
   
@@ -2553,7 +2452,6 @@ Several features were causing 2-3 second delays when opening new buffers. These 
   ;;   (select-frame (selected-frame))
   ;;   (set-background-color "black")
   ;;   (set-frame-font "Iosevka Nerd Font-18"))  ;; Match the consistent font spec
->>>>>>> ed49c3ba00b3aa16017c5e095304f15dc0c2dac0
 
   ;; (add-hook 'server-after-make-frame-hook #'my-daemon-frame-setup)
 
@@ -2902,3 +2800,31 @@ If `DEVICE-NAME' is provided, it will be used instead of prompting the user."
     (setq org-caldav-inbox "~/GlobalSync/caldav_push.org")
     (setq org-icalendar-timezone "Europe/Berlin"))
 #+end_src
+#+title: Custom Emacs config
+#+Property: header-args:emacs-lisp :tangle init.el :mkdirp yes
+
+
+#+title: Custom Emacs config
+#+Property: header-args:emacs-lisp :tangle init.el :mkdirp yes
+
+
+
+
+
+
+#+title: Custom Emacs config
+#+Property: header-args:emacs-lisp :tangle init.el :mkdirp yes
+
+
+#+title: Custom Emacs config
+#+Property: header-args:emacs-lisp :tangle init.el :mkdirp yes
+
+
+s config
+#+Property: header-args:emacs-lisp :tangle init.el :mkdirp yes
+
+
+#+title: Custom Emacs config
+#+Property: header-args:emacs-lisp :tangle init.el :mkdirp yes
+
+
