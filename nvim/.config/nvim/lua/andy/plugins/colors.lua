@@ -222,8 +222,8 @@ return {
 						-- visually distinct or the char-level overlay disappears.
 						hl(0, "DiffAdd",    { bg = "#1a3a22", fg = "#a0d4a8" })          -- added lines    – dark forest green
 						hl(0, "DiffDelete", { bg = "#6b1f2a", fg = "#ffb3b8" })          -- deleted / old echo – saturated crimson, clearly distinct from the grey CursorLine
-						hl(0, "DiffChange", { bg = "#1a2638", fg = fg })                 -- changed line   – dark slate-blue (not grey, so it reads as "changed")
-						hl(0, "DiffText",   { bg = "#1f4a28", fg = "#88ee98", bold = true }) -- changed chars  – vivid green against the slate backdrop
+						hl(0, "DiffChange", { bg = "#121b2b", fg = fg })                 -- changed line   – very dark slate, kept dim so the changed chars pop
+						hl(0, "DiffText",   { bg = "#2e7d3e", fg = "#c8ffd2", bold = true }) -- changed chars  – bright green, high contrast against the backdrop
 						hl(0, "DiffTextAdd", { link = "DiffText" })
 					elseif name:match("catppuccin") or name == "catppuccin" then
 						hl(0, "DiffAdd", { bg = "#26332a", fg = "#A6E3A1" })
@@ -244,6 +244,12 @@ return {
 						hl(0, "DiffDelete", { bg = "#40262a", fg = "#F2B8C6" })
 						hl(0, "DiffText", { bg = "#334b4c", fg = "#EAF6FF", bold = true })
 						hl(0, "DiffTextAdd", { link = "DiffText" })
+					end
+					-- diffview derives DiffviewDiffTextInline from DiffText on its own
+					-- ColorScheme autocmd, which can run before this function. Re-derive
+					-- so the inline overlay never keeps a stale colour.
+					if package.loaded["diffview.hl"] then
+						pcall(require("diffview.hl").update_diff_hl)
 					end
 				end
 				-- create autocommand so it updates when colorscheme changes
