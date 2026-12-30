@@ -1795,6 +1795,52 @@ A simple IPython client for emacs porting jupyter notebooks / their functionalit
 
 #+end_src
 
+** Agent Shell
+
+[[https://github.com/xenodium/agent-shell][agent-shell]] runs coding agents (Claude, OpenCode, Antigravity, ...) in native Emacs buffers via the Agent Client Protocol. All bindings live under =SPC i=.
+
+Each agent needs its CLI on the =PATH= that Emacs sees, plus a one-time login:
+
+- Claude: =npm install -g @agentclientprotocol/claude-agent-acp=, then log in by running =claude= once
+- OpenCode: =opencode= (has ACP built in)
+- Antigravity: =agy acp --login=
+
+In the shell buffer, =RET= inserts a newline in insert state and sends the prompt in normal state.
+
+#+begin_src emacs-lisp
+  (use-package agent-shell
+    :ensure t
+    :commands (agent-shell-anthropic-start-claude-code
+               agent-shell-send-dwim
+               agent-shell-send-file
+               agent-shell-help-menu)
+    :init
+    (space-leader
+      "i"  '(:ignore t :which-key "ai agents")
+      "ii" '(agent-shell :which-key "open / reuse agent")
+      "in" '(agent-shell-new-shell :which-key "new agent")
+      "it" '(agent-shell-toggle :which-key "toggle agent window")
+      "ib" '(agent-shell-list-buffers :which-key "list agents")
+      "ic" '(agent-shell-anthropic-start-claude-code :which-key "claude")
+      "io" '(agent-shell-opencode-start-agent :which-key "opencode")
+      "ig" '(agent-shell-antigravity-start-agent :which-key "antigravity")
+      "is" '(agent-shell-send-dwim :which-key "send region / context")
+      "if" '(agent-shell-send-file :which-key "send file")
+      "ip" '(agent-shell-prompt-compose :which-key "compose prompt")
+      "ih" '(agent-shell-help-menu :which-key "help menu"))
+    :config
+    (evil-define-key 'insert agent-shell-mode-map (kbd "RET") #'newline)
+    (evil-define-key 'normal agent-shell-mode-map
+      (kbd "RET") #'comint-send-input
+      ;; evil-want-C-i-jump would otherwise shadow agent-shell's TAB
+      (kbd "TAB") #'agent-shell-next-item
+      (kbd "<backtab>") #'agent-shell-previous-item)
+    ;; These buffers use single-key commands (y, n, q, ...)
+    (evil-set-initial-state 'agent-shell-diff-mode 'emacs)
+    (evil-set-initial-state 'agent-shell-viewport-view-mode 'emacs)
+    (evil-set-initial-state 'agent-shell-buffer-list-mode 'emacs))
+#+end_src
+
 ** Graphviz Dot Mode
 #+begin_src emacs-lisp
     (use-package graphviz-dot-mode
@@ -2119,6 +2165,12 @@ Dired is a built-in file manager for Emacs that does some pretty amazing things!
     ;;(add-to-list 'dired-open-functions #'dired-open-xdg t)
     (setq dired-open-extensions '(("png" . "feh")
                                   ("mkv" . "mpv"))))
+
+  ;; Hide backup files (file~) and autosaves; toggle with M-x dired-omit-mode
+  (use-package dired-x
+    :ensure nil
+    :hook (dired-mode . dired-omit-mode)
+    :custom (dired-omit-files "\\`[.]?#\\|~\\'"))
 
   (use-package dired-hide-dotfiles
     :hook (dired-mode . dired-hide-dotfiles-mode)
@@ -2819,4 +2871,16 @@ If `DEVICE-NAME' is provided, it will be used instead of prompting the user."
     (setq org-caldav-files nil)
     (setq org-caldav-inbox "~/GlobalSync/caldav_push.org")
     (setq org-icalendar-timezone "Europe/Berlin"))
+#+end_src
+* Second Brain
+
+#+begin_src emacs-lisp
+    (use-package secondbrain
+      :if (file-directory-p "~/SecondBrain/emacs")
+      :load-path "~/SecondBrain/emacs"
+      :after org-roam
+      :custom
+      (secondbrain-git-sync-minutes 5)   ; nil to disable automatic pull/push
+      :config
+      (secondbrain-mode 1))
 #+end_src

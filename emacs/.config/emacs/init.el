@@ -1306,6 +1306,38 @@
               ("C-n" . copilot-next-completion)
               ("C-p" . copilot-previous-completion)))
 
+(use-package agent-shell
+  :ensure t
+  :commands (agent-shell-anthropic-start-claude-code
+             agent-shell-send-dwim
+             agent-shell-send-file
+             agent-shell-help-menu)
+  :init
+  (space-leader
+    "i"  '(:ignore t :which-key "ai agents")
+    "ii" '(agent-shell :which-key "open / reuse agent")
+    "in" '(agent-shell-new-shell :which-key "new agent")
+    "it" '(agent-shell-toggle :which-key "toggle agent window")
+    "ib" '(agent-shell-list-buffers :which-key "list agents")
+    "ic" '(agent-shell-anthropic-start-claude-code :which-key "claude")
+    "io" '(agent-shell-opencode-start-agent :which-key "opencode")
+    "ig" '(agent-shell-antigravity-start-agent :which-key "antigravity")
+    "is" '(agent-shell-send-dwim :which-key "send region / context")
+    "if" '(agent-shell-send-file :which-key "send file")
+    "ip" '(agent-shell-prompt-compose :which-key "compose prompt")
+    "ih" '(agent-shell-help-menu :which-key "help menu"))
+  :config
+  (evil-define-key 'insert agent-shell-mode-map (kbd "RET") #'newline)
+  (evil-define-key 'normal agent-shell-mode-map
+    (kbd "RET") #'comint-send-input
+    ;; evil-want-C-i-jump would otherwise shadow agent-shell's TAB
+    (kbd "TAB") #'agent-shell-next-item
+    (kbd "<backtab>") #'agent-shell-previous-item)
+  ;; These buffers use single-key commands (y, n, q, ...)
+  (evil-set-initial-state 'agent-shell-diff-mode 'emacs)
+  (evil-set-initial-state 'agent-shell-viewport-view-mode 'emacs)
+  (evil-set-initial-state 'agent-shell-buffer-list-mode 'emacs))
+
 (use-package graphviz-dot-mode
   :ensure t)
 
@@ -1463,6 +1495,12 @@
   ;;(add-to-list 'dired-open-functions #'dired-open-xdg t)
   (setq dired-open-extensions '(("png" . "feh")
                                 ("mkv" . "mpv"))))
+
+;; Hide backup files (file~) and autosaves; toggle with M-x dired-omit-mode
+(use-package dired-x
+  :ensure nil
+  :hook (dired-mode . dired-omit-mode)
+  :custom (dired-omit-files "\\`[.]?#\\|~\\'"))
 
 (use-package dired-hide-dotfiles
   :hook (dired-mode . dired-hide-dotfiles-mode)
@@ -1982,3 +2020,12 @@ If `DEVICE-NAME' is provided, it will be used instead of prompting the user."
   (setq org-caldav-files nil)
   (setq org-caldav-inbox "~/GlobalSync/caldav_push.org")
   (setq org-icalendar-timezone "Europe/Berlin"))
+
+(use-package secondbrain
+  :if (file-directory-p "~/SecondBrain/emacs")
+  :load-path "~/SecondBrain/emacs"
+  :after org-roam
+  :custom
+  (secondbrain-git-sync-minutes 5)   ; nil to disable automatic pull/push
+  :config
+  (secondbrain-mode 1))
